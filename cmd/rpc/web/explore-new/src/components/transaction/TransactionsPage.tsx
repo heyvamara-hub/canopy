@@ -75,6 +75,16 @@ interface Transaction {
     date?: number // Timestamp in milliseconds for calculations
 }
 
+interface ApiFilters {
+    type?: string
+    fromBlock?: string
+    toBlock?: string
+    status?: 'success' | 'failed' | 'pending'
+    address?: string
+    minAmount?: number
+    maxAmount?: number
+}
+
 const TransactionsPage: React.FC = () => {
     const [transactions, setTransactions] = useState<Transaction[]>([])
     const [loading, setLoading] = useState(true)
@@ -89,22 +99,18 @@ const TransactionsPage: React.FC = () => {
     const [addressSearch, setAddressSearch] = useState('')
     const [entriesPerPage, setEntriesPerPage] = useState(10)
 
-    // Create filter object for API
-    const apiFilters = {
-        type: transactionType !== 'All Types' ? transactionType : undefined,
-        fromBlock: fromBlock || undefined,
-        toBlock: toBlock || undefined,
-        status: statusFilter !== 'all' ? statusFilter : undefined,
-        address: addressSearch || undefined,
-        minAmount: amountRangeValue > 0 ? amountRangeValue : undefined,
-        maxAmount: amountRangeValue >= 1000 ? undefined : amountRangeValue
-    }
+    // Applied filters used by API queries (separate from draft UI filter state).
+    const [appliedFilters, setAppliedFilters] = useState<ApiFilters>({})
+
+    // Create filter object for API from applied state only
+    const apiFilters = appliedFilters
 
     // Detect if search is a transaction hash
-    const isHashSearch = addressSearch && addressSearch.length >= 32 && /^[a-fA-F0-9]+$/.test(addressSearch)
+    const appliedSearchTerm = appliedFilters.address || ''
+    const isHashSearch = appliedSearchTerm && appliedSearchTerm.length >= 32 && /^[a-fA-F0-9]+$/.test(appliedSearchTerm)
 
     // Hook for direct hash search
-    const { data: hashSearchData, isLoading: isHashLoading } = useTxByHash(isHashSearch ? addressSearch : '')
+    const { data: hashSearchData, isLoading: isHashLoading } = useTxByHash(isHashSearch ? appliedSearchTerm : '')
 
     // Hook to get all transactions data with real pagination
     const { data: transactionsData, isLoading } = useTransactionsWithRealPagination(currentPage, entriesPerPage, apiFilters)
@@ -221,12 +227,6 @@ const TransactionsPage: React.FC = () => {
         }
     }, [blocksData, fromBlock, toBlock])
 
-    // Effect to reset page when filters change
-    useEffect(() => {
-        setCurrentPage(1)
-    }, [transactionType, fromBlock, toBlock, statusFilter, amountRangeValue, addressSearch])
-
-
     // Get transaction stats directly
     const [transactionsToday, setTransactionsToday] = useState(0)
     const [tpmLast24h, setTpmLast24h] = useState(0)
@@ -320,12 +320,21 @@ const TransactionsPage: React.FC = () => {
         setStatusFilter('all')
         setAmountRangeValue(0)
         setAddressSearch('')
-        setCurrentPage(1) // Reset page when filters are reset
+        setAppliedFilters({})
+        setCurrentPage(1)
     }
 
     const handleApplyFilters = () => {
-        // Here would go the logic to apply filters to the API
-        // We need to reset the page to 1 when filters are applied
+        const nextFilters: ApiFilters = {
+            type: transactionType !== 'All Types' ? transactionType : undefined,
+            fromBlock: fromBlock || undefined,
+            toBlock: toBlock || undefined,
+            status: statusFilter !== 'all' ? statusFilter : undefined,
+            address: addressSearch || undefined,
+            minAmount: amountRangeValue > 0 ? amountRangeValue : undefined,
+            maxAmount: amountRangeValue >= 1000 ? undefined : amountRangeValue
+        }
+        setAppliedFilters(nextFilters)
         setCurrentPage(1)
     }
 
@@ -592,6 +601,9 @@ const TransactionsPage: React.FC = () => {
                             <i className="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"></i>
                         </div>
                         <div className="flex items-center justify-end gap-2 mt-4">
+                            <button onClick={handleApplyFilters} className="px-3 py-1 text-sm bg-primary text-black hover:bg-primary/80 rounded">
+                                Apply Filters
+                            </button>
                             <button onClick={handleResetFilters} className="px-3 py-1 text-sm bg-gray-700/50 hover:bg-gray-600 rounded text-gray-300">
                                 Reset
                             </button>
