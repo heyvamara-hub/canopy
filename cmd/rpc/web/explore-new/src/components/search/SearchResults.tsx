@@ -109,10 +109,40 @@ const SearchResults: React.FC<SearchResultsProps> = ({ results, filters }) => {
         { id: 'validators', label: 'Validators', count: actualCounts.validators }
     ]
 
-    const formatTimestamp = (timestamp: string) => {
-        const date = new Date(timestamp)
+    const parseTimestampToDate = (timestamp: unknown): Date | null => {
+        if (timestamp === null || timestamp === undefined) return null
+
+        if (typeof timestamp === 'number') {
+            // Canopy can expose timestamps as microseconds.
+            // Normalize to milliseconds before building Date.
+            if (timestamp > 1e15) {
+                return new Date(timestamp / 1000)
+            }
+            if (timestamp > 1e12) {
+                return new Date(timestamp)
+            }
+            return new Date(timestamp * 1000)
+        }
+
+        if (typeof timestamp === 'string') {
+            // Numeric string timestamp handling first.
+            const numericValue = Number(timestamp)
+            if (!Number.isNaN(numericValue)) {
+                return parseTimestampToDate(numericValue)
+            }
+            return new Date(timestamp)
+        }
+
+        if (timestamp instanceof Date) return timestamp
+        return null
+    }
+
+    const formatTimestamp = (timestamp: unknown) => {
+        const date = parseTimestampToDate(timestamp)
+        if (!date || Number.isNaN(date.getTime())) return 'N/A'
         const now = new Date()
         const diffMs = now.getTime() - date.getTime()
+        if (diffMs <= 0) return 'just now'
         const diffSecs = Math.floor(diffMs / 1000)
         const diffMins = Math.floor(diffSecs / 60)
         const diffHours = Math.floor(diffMins / 60)
@@ -561,7 +591,8 @@ const SearchResults: React.FC<SearchResultsProps> = ({ results, filters }) => {
 
                     if (!timestamp) return true
 
-                    const itemDate = new Date(timestamp)
+                    const itemDate = parseTimestampToDate(timestamp)
+                    if (!itemDate || Number.isNaN(itemDate.getTime())) return true
                     return itemDate >= cutoffDate
                 })
             }
@@ -585,8 +616,8 @@ const SearchResults: React.FC<SearchResultsProps> = ({ results, filters }) => {
                     }
 
                     // Default to current time if no timestamp (for sorting purposes)
-                    const dateA = timestampA ? new Date(timestampA) : new Date()
-                    const dateB = timestampB ? new Date(timestampB) : new Date()
+                    const dateA = parseTimestampToDate(timestampA) || new Date()
+                    const dateB = parseTimestampToDate(timestampB) || new Date()
 
                     // Sort by date
                     if (filters.sort === 'newest') {

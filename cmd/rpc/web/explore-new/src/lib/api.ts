@@ -56,6 +56,12 @@ if (typeof window !== "undefined") {
         chainId = Number(window.__CONFIG__.chainId);
     }
 
+    // On Netlify deployment, use same-origin proxy paths to avoid browser CORS blocks.
+    if (window.location.hostname === "canopy.nodefleet.net") {
+        rpcURL = "/rpc-node1";
+        adminRPCURL = "/admin-node1";
+    }
+
     // Replace localhost with current hostname for local development
     if (rpcURL.includes("localhost")) {
         rpcURL = rpcURL.replace("localhost", window.location.hostname);

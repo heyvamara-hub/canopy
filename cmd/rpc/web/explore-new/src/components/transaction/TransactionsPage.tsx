@@ -335,6 +335,14 @@ const TransactionsPage: React.FC = () => {
         setCurrentPage(1) // Reset to first page when entries per page changes
     }
 
+    const handleAmountRangeInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const rawValue = event.target.value.replace(/,/g, '')
+        const parsedValue = Number(rawValue)
+        if (Number.isNaN(parsedValue)) return
+        const clampedValue = Math.min(Math.max(parsedValue, 0), 1000)
+        setAmountRangeValue(clampedValue)
+    }
+
     // Function to handle export
     const handleExportTransactions = () => {
         // create CSV with the filtered transactions
@@ -546,6 +554,16 @@ const TransactionsPage: React.FC = () => {
                                 <div className="px-2 py-1 bg-primary text-black text-xs font-medium rounded shadow-lg whitespace-nowrap">
                                     {(filterConfigs[3] as AmountRangeFilter).value >= 1000 ? "1000+" : (filterConfigs[3] as AmountRangeFilter).value} CNPY
                                 </div>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    max="1000"
+                                    value={(filterConfigs[3] as AmountRangeFilter).value}
+                                    onChange={handleAmountRangeInputChange}
+                                    className="w-32 px-3 py-1.5 bg-input border border-gray-800/80 rounded-md text-white text-sm"
+                                    placeholder="Amount"
+                                    aria-label="Transaction amount filter"
+                                />
                             </div>
                             <div className="flex justify-between text-xs text-gray-400 mt-2">
                                 {(filterConfigs[3] as AmountRangeFilter).displayLabels.map((label, idx) => (

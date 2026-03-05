@@ -43,6 +43,29 @@ interface Transaction {
     status?: 'success' | 'failed' | 'pending'
 }
 
+const parseTimestampToDate = (timestamp: unknown): Date | null => {
+    if (timestamp === null || timestamp === undefined) return null
+
+    if (typeof timestamp === 'number') {
+        // Handle nanoseconds, microseconds, milliseconds, and seconds.
+        if (timestamp > 1e18) return new Date(timestamp / 1_000_000)
+        if (timestamp > 1e15) return new Date(timestamp / 1_000)
+        if (timestamp > 1e12) return new Date(timestamp)
+        return new Date(timestamp * 1_000)
+    }
+
+    if (typeof timestamp === 'string') {
+        const numericValue = Number(timestamp)
+        if (!Number.isNaN(numericValue)) {
+            return parseTimestampToDate(numericValue)
+        }
+        return new Date(timestamp)
+    }
+
+    if (timestamp instanceof Date) return timestamp
+    return null
+}
+
 const BlockDetailPage: React.FC = () => {
     const { blockHeight } = useParams<{ blockHeight: string }>()
     const navigate = useNavigate()
@@ -90,13 +113,14 @@ const BlockDetailPage: React.FC = () => {
             const meta = blockData.meta || {}
 
             if (blockHeader) {
+                const headerDate = parseTimestampToDate(blockHeader.time)
                 // Create block object with real data
                 const blockInfo: Block = {
                     height: blockHeader.height,
                     builderName: getBuilderName(blockHeader.proposerAddress, validatorData),
                     status: 'confirmed',
                     blockReward: 0, // This value could come from reward results
-                    timestamp: new Date(blockHeader.time / 1000).toISOString(),
+                    timestamp: headerDate && isValid(headerDate) ? headerDate.toISOString() : new Date().toISOString(),
                     size: meta.size || 0,
                     transactionCount: blockHeader.numTxs || blockTransactions.length,
                     totalTransactionFees: 0, // Calculate based on real transactions
@@ -137,12 +161,7 @@ const BlockDetailPage: React.FC = () => {
                     let age = 'N/A'
                     if (blockHeader.time) {
                         try {
-                            // Timestamp comes in microseconds, convert to milliseconds
-                            const blockTimeMs = typeof blockHeader.time === 'number' ?
-                                (blockHeader.time > 1e12 ? blockHeader.time / 1000 : blockHeader.time) :
-                                new Date(blockHeader.time).getTime()
-                            
-                            const blockDate = new Date(blockTimeMs)
+                            const blockDate = parseTimestampToDate(blockHeader.time)
                             if (isValid(blockDate)) {
                                 age = formatDistanceToNow(blockDate, { addSuffix: true })
                             }
@@ -199,14 +218,9 @@ const BlockDetailPage: React.FC = () => {
 
     const formatMinedTime = (timestamp: string) => {
         try {
-            const now = Date.now()
-            const blockTime = new Date(timestamp).getTime()
-            const diffMs = now - blockTime
-            const diffMins = Math.floor(diffMs / 60000)
-
-            if (diffMins < 1) return 'just now'
-            if (diffMins === 1) return '1 minute ago'
-            return `${diffMins} minutes ago`
+            const parsedDate = parseTimestampToDate(timestamp)
+            if (!parsedDate || !isValid(parsedDate)) return 'N/A'
+            return formatDistanceToNow(parsedDate, { addSuffix: true })
         } catch {
             return 'N/A'
         }

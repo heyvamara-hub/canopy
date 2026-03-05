@@ -8,6 +8,31 @@
   NPM_FLAGS = "--legacy-peer-deps"
   VITE_NODE_ENV = "production"
 
+# RPC/Admin proxy routes (same-origin) to avoid browser CORS issues
+[[redirects]]
+  from = "/rpc-node1/*"
+  to = "https://node1.canopy.us.nodefleet.net/rpc/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/admin-node1/*"
+  to = "https://node1.canopy.us.nodefleet.net/admin/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/rpc-node2/*"
+  to = "https://node2.canopy.us.nodefleet.net/rpc/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/admin-node2/*"
+  to = "https://node2.canopy.us.nodefleet.net/admin/:splat"
+  status = 200
+  force = true
+
 # Redirects for SPA (Single Page Application)
 [[redirects]]
   from = "/*"

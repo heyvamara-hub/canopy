@@ -10,20 +10,22 @@ interface Network {
     isTestnet?: boolean
 }
 
+const isNetlifyHost = typeof window !== 'undefined' && window.location.hostname === 'canopy.nodefleet.net'
+
 const networks: Network[] = [
     {
         id: 'mainnet',
         name: 'Canopy Mainnet',
-        rpcUrl: 'https://node1.canopy.us.nodefleet.net/rpc',
-        adminRpcUrl: 'https://node1.canopy.us.nodefleet.net/admin',
+        rpcUrl: isNetlifyHost ? '/rpc-node1' : 'https://node1.canopy.us.nodefleet.net/rpc',
+        adminRpcUrl: isNetlifyHost ? '/admin-node1' : 'https://node1.canopy.us.nodefleet.net/admin',
         chainId: 1,
         isTestnet: false
     },
     {
         id: 'canary',
         name: 'Canary Mainnet',
-        rpcUrl: 'https://node2.canopy.us.nodefleet.net/rpc',
-        adminRpcUrl: 'https://node2.canopy.us.nodefleet.net/admin',
+        rpcUrl: isNetlifyHost ? '/rpc-node2' : 'https://node2.canopy.us.nodefleet.net/rpc',
+        adminRpcUrl: isNetlifyHost ? '/admin-node2' : 'https://node2.canopy.us.nodefleet.net/admin',
         chainId: 1,
         isTestnet: true
     }
